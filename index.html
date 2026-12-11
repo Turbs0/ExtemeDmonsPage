@@ -150,28 +150,77 @@ footer{width:min(1120px,calc(100% - 44px));margin:0 auto;padding:26px 0 38px;bor
   </section>
 </main>
 <footer><span>© EXTEMEDMON</span><span>ONE OF ONE · ALWAYS</span></footer>
+
 <script>
-(() => {
-  let up = 10644, down = 0;
-  const upEl = document.getElementById('up-count');
-  const downEl = document.getElementById('down-count');
-  const note = document.getElementById('vote-note');
-  document.getElementById('upvote').addEventListener('click', () => {
-    up += 1; upEl.textContent = up.toLocaleString('en-US');
-    note.textContent = 'APPRECIATION REGISTERED. THANK YOU.';
-  });
-  document.getElementById('downvote').addEventListener('click', () => {
-    down += 1; downEl.textContent = down.toLocaleString('en-US');
-    note.textContent = 'YOUR VOTE HAS BEEN REGISTERED ON THIS PAGE.';
-  });
-  const items = document.querySelectorAll('.reveal');
-  if ('IntersectionObserver' in window) {
-    const observer = new IntersectionObserver(entries => entries.forEach(entry => {
-      if (entry.isIntersecting) { entry.target.classList.add('visible'); observer.unobserve(entry.target); }
-    }), {threshold:.12});
-    items.forEach(item => observer.observe(item));
-  } else items.forEach(item => item.classList.add('visible'));
-})();
+const SUPABASE_URL = 'https://oikkpyymevzjdpdmkwdc.supabase.co';
+
+const SUPABASE_KEY = 'YOUR_PUBLISHABLE_KEY_HERE';
+
+const headers = {
+  apikey: SUPABASE_KEY,
+  Authorization: `Bearer ${SUPABASE_KEY}`,
+  'Content-Type': 'application/json'
+};
+
+const upEl = document.getElementById('up-count');
+const note = document.getElementById('vote-note');
+
+async function loadVotes() {
+  try {
+    const response = await fetch(
+      `${SUPABASE_URL}/rest/v1/vote_counts?id=eq.1&select=upvotes`,
+      { headers, cache: 'no-store' }
+    );
+
+    if (!response.ok) throw new Error('Failed to load');
+
+    const data = await response.json();
+
+    if (data.length) {
+      upEl.textContent =
+        Number(data[0].upvotes).toLocaleString('en-US');
+    }
+  } catch (error) {
+    note.textContent = 'Could not load votes.';
+    console.error(error);
+  }
+}
+
+document.getElementById('upvote').addEventListener('click', async () => {
+  const button = document.getElementById('upvote');
+  button.disabled = true;
+  note.textContent = 'Saving vote...';
+
+  try {
+    const response = await fetch(
+      `${SUPABASE_URL}/rest/v1/rpc/upvote_extemedmon`,
+      {
+        method: 'POST',
+        headers,
+        body: '{}'
+      }
+    );
+
+    if (!response.ok) throw new Error('Vote failed');
+
+    await loadVotes();
+    note.textContent = 'Thanks for appreciating Extemedmon!';
+  } catch (error) {
+    note.textContent = 'Vote failed. Please try again.';
+    console.error(error);
+  } finally {
+    button.disabled = false;
+  }
+});
+
+// Update the shared counter every 5 seconds
+loadVotes();
+setInterval(loadVotes, 5000);
+
+// Downvote redirects to YouTube
+document.getElementById('downvote').addEventListener('click', () => {
+  window.location.href = 'YOUR_YOUTUBE_LINK_HERE';
+});
 </script>
 </body>
 </html>
